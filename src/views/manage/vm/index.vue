@@ -29,7 +29,8 @@
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
         <template #default="scope">
           <el-button link type="primary" @click="handleChannel(scope.row)">货道</el-button>
-          <el-button link type="primary" @click="handlePolicy(scope.row)">策略</el-button>
+          <el-button link type="primary" @click="handleUpdatePolicy(scope.row)"
+            v-hasPermi="['manage:vm:edit']">策略</el-button>
           <el-button link type="primary" @click="handleUpdate(scope.row)" v-hasPermi="['manage:vm:edit']">修改</el-button>
         </template>
       </el-table-column>
@@ -80,6 +81,23 @@
         </div>
       </template>
     </el-dialog>
+
+    <el-dialog title="策略管理" v-model="policyOpen" width="500px" append-to-body>
+      <el-form ref="vmRef" :model="form" label-width="80px">
+        <el-form-item label="策略" prop="policyId">
+          <el-select v-model="form.policyId" placeholder="请选择策略">
+            <el-option v-for="item in policyList" :key="item.policyId" :label="item.policyName"
+              :value="item.policyId"></el-option>
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="cancel">取 消</el-button>
+          <el-button type="primary" @click="submitForm">确 定</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -89,12 +107,14 @@ import { listNode } from "@/api/manage/node";
 import { listVmType } from "@/api/manage/vmType";
 import { listPartner } from "@/api/manage/partner";
 import { listRegion } from "@/api/manage/region";
+import { listPolicy } from '@/api/manage/policy';
 
 const { proxy } = getCurrentInstance();
 const { vm_status } = proxy.useDict('vm_status');
 
 const vmList = ref([]);
 const open = ref(false);
+const policyOpen = ref(false);
 const loading = ref(true);
 const showSearch = ref(true);
 const total = ref(0);
@@ -104,6 +124,7 @@ const nodeList = ref([]);
 const vmTypeList = ref([]);
 const partnerList = ref([]);
 const regionList = ref([]);
+const policyList = ref([]);
 
 const data = reactive({
   form: {},
@@ -124,6 +145,9 @@ const data = reactive({
     ],
     regionId: [
       { required: true, message: "所属区域不能为空", trigger: "change" }
+    ],
+    policyId: [
+      { required: true, message: "策略不能为空", trigger: "change" }
     ],
   }
 });
@@ -184,6 +208,7 @@ function getList() {
 // 取消按钮
 function cancel() {
   open.value = false;
+  policyOpen.value = false;
   reset();
 }
 
@@ -265,18 +290,20 @@ function submitForm() {
   proxy.$refs["vmRef"].validate(valid => {
     if (valid) {
       if (form.value.id != null) {
-        // 修改操作，只提交可编辑的字段
+        // 修改操作，提交所有可编辑的字段，包括策略ID
         const updateData = {
           id: form.value.id,
           nodeId: form.value.nodeId,
           vmTypeId: form.value.vmTypeId,
           partnerId: form.value.partnerId,
           regionId: form.value.regionId,
-          addr: form.value.addr
+          addr: form.value.addr,
+          policyId: form.value.policyId
         };
         updateVm(updateData).then(response => {
           proxy.$modal.msgSuccess("修改成功");
           open.value = false;
+          policyOpen.value = false;
           getList();
         });
       } else {
@@ -296,9 +323,17 @@ function handleChannel(row) {
   proxy.$modal.msgSuccess(`跳转到设备 ${row.innerCode} 的货道管理页面`);
 }
 
-/** 策略按钮操作 */
-function handlePolicy(row) {
-  proxy.$modal.msgSuccess(`跳转到设备 ${row.innerCode} 的策略管理页面`);
+/** 设备策略分配 */
+function handleUpdatePolicy(row) {
+  // 1. 为表单赋值设备id和策略id
+  form.value.id = row.id;
+  form.value.policyId = row.policyId;
+
+  // 2. 查询策略列表
+  listPolicy().then((response) => {
+    policyList.value = response.rows;
+    policyOpen.value = true;
+  });
 }
 
 getList();
