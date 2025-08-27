@@ -44,38 +44,26 @@
       v-model:limit="queryParams.pageSize" @pagination="getList" />
 
     <!-- 新增/修改设备弹层 -->
+    <!-- 新增/修改设备弹层 -->
     <el-dialog :title="title" v-model="open" width="600px" append-to-body>
-      <el-form ref="vmRef" :model="form" label-width="120px" :inline="true" class="edit-form-inline">
+      <el-form ref="vmRef" :model="form" label-width="120px" class="edit-form-inline">
+        <!-- 设备编号：系统自动生成 -->
         <el-form-item label="设备编号">
-          <span class="view-item">{{ form.innerCode }}</span>
-        </el-form-item>
-        <el-form-item label="供货时间">
-          <span class="view-item">{{ form.lastSupplyTime }}</span>
-        </el-form-item>
-        <el-form-item label="设备类型">
-          <span class="view-item">{{ form.vmTypeName }}</span>
-        </el-form-item>
-        <el-form-item label="设备容量">
-          <span class="view-item">{{ form.channelMaxCapacity }}</span>
+          <span class="view-item">{{ form.innerCode || "系统自动生成" }}</span>
         </el-form-item>
 
-        <el-form-item label="设备点位" prop="nodeId">
+        <!-- 设备型号 -->
+        <el-form-item label="选择型号" prop="vmTypeId">
+          <el-select v-model="form.vmTypeId" placeholder="请选择设备型号">
+            <el-option v-for="type in vmTypeList" :key="type.id" :label="type.name" :value="type.id" />
+          </el-select>
+        </el-form-item>
+
+        <!-- 设备点位 -->
+        <el-form-item label="选择点位" prop="nodeId">
           <el-select v-model="form.nodeId" placeholder="请选择点位">
             <el-option v-for="node in nodeList" :key="node.id" :label="node.addr" :value="node.id" />
           </el-select>
-        </el-form-item>
-        <el-form-item label="合作商" prop="partnerId">
-          <el-select v-model="form.partnerId" placeholder="请选择合作商">
-            <el-option v-for="p in partnerList" :key="p.id" :label="p.name" :value="p.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="所属区域" prop="regionId">
-          <el-select v-model="form.regionId" placeholder="请选择区域">
-            <el-option v-for="r in regionList" :key="r.id" :label="r.name" :value="r.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="设备地址">
-          <el-input v-model="form.addr" placeholder="请输入详细地址" />
         </el-form-item>
       </el-form>
 
@@ -86,6 +74,7 @@
         </div>
       </template>
     </el-dialog>
+
 
     <!-- 策略管理弹层 -->
     <el-dialog title="策略管理" v-model="policyOpen" width="500px" append-to-body>
